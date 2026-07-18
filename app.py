@@ -393,6 +393,9 @@ def delete_item_body():
 
     return jsonify({"success": True, "message": "删除成功", "data": deleted_data[0] if isinstance(deleted_data, list) else deleted_data})
 
-
+@app.route('/')
+def index():
+    return "Flask Backend Running OK"
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=True)
+
