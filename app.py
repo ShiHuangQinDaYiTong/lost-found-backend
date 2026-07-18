@@ -274,6 +274,25 @@ def delete_item(item_id=None):
 
     print('DEBUG delete_item item_id:', item_id)
 
+    # 如果有评论记录，先删除评论，再删除认领记录，避免外键约束导致删除失败
+    comment_delete = client.from_('comments').delete().eq('item_id', item_id).execute()
+    print('DEBUG delete_item comment_delete_error:', getattr(comment_delete, 'error', None))
+    print('DEBUG delete_item comment_delete_data:', getattr(comment_delete, 'data', None))
+    if getattr(comment_delete, 'error', None):
+        return jsonify({
+            "success": False,
+            "message": comment_delete.error.message or "删除评论记录失败"
+        }), 500
+
+    claim_delete = client.from_('claim_record').delete().eq('item_id', item_id).execute()
+    print('DEBUG delete_item claim_delete_error:', getattr(claim_delete, 'error', None))
+    print('DEBUG delete_item claim_delete_data:', getattr(claim_delete, 'data', None))
+    if getattr(claim_delete, 'error', None):
+        return jsonify({
+            "success": False,
+            "message": claim_delete.error.message or "删除认领记录失败"
+        }), 500
+
     response = client.from_(TABLE_NAME).delete().eq("id", item_id).select("*").execute()
 
     print('DEBUG delete_item response_error:', getattr(response, 'error', None))
@@ -347,6 +366,19 @@ def delete_item_body():
 
     if not item_id:
         return jsonify({"success": False, "message": "未提供 item id"}), 400
+
+    # 先删除该物品对应的评论和认领记录，避免外键约束失败
+    comment_delete = client.from_('comments').delete().eq('item_id', item_id).execute()
+    print('DEBUG delete_item_body comment_delete_error:', getattr(comment_delete, 'error', None))
+    print('DEBUG delete_item_body comment_delete_data:', getattr(comment_delete, 'data', None))
+    if getattr(comment_delete, 'error', None):
+        return jsonify({"success": False, "message": comment_delete.error.message or "删除评论记录失败"}), 500
+
+    claim_delete = client.from_('claim_record').delete().eq('item_id', item_id).execute()
+    print('DEBUG delete_item_body claim_delete_error:', getattr(claim_delete, 'error', None))
+    print('DEBUG delete_item_body claim_delete_data:', getattr(claim_delete, 'data', None))
+    if getattr(claim_delete, 'error', None):
+        return jsonify({"success": False, "message": claim_delete.error.message or "删除认领记录失败"}), 500
 
     response = client.from_(TABLE_NAME).delete().eq("id", item_id).select("*").execute()
     print('DEBUG delete_item_body response_error:', getattr(response, 'error', None))
